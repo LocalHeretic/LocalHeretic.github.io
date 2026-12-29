@@ -33,28 +33,36 @@
 
     <div id="matrix-panel">
         <div class="matrix-header-row">
-            <h2>Distance Matrix (Overworld Equivalent Blocks)</h2>
+            <h2>Portal Link Matrix</h2>
             <a href="advanced.html" class="advanced-page-btn" id="adv-link">⚙️ Advanced Analysis</a>
         </div>
-        
-        <div class="matrix-subtitle">Calculated using 3D distance after multiplying Nether X & Z coordinates by 8.</div>
+
+        <div class="edition-control">
+            <label for="edition-select">Minecraft edition</label>
+            <select id="edition-select" onchange="handleEditionChange()">
+                <option value="java">Java Edition</option>
+                <option value="bedrock">Bedrock Edition</option>
+            </select>
+        </div>
+
+        <div class="matrix-subtitle">Each direction uses the destination dimension's square search range and 3D distance. Distances are in that direction's destination-dimension blocks; coordinates are treated as the portal positions.</div>
         
         <div class="legend">
             <div class="legend-item">
                 <div style="width:0; height:0; border-style:solid; border-width:15px 0 0 15px; border-color:transparent transparent transparent #569cd6;"></div>
-                <span>Closest portal in the Nether</span>
+                <span>Closest portal from Overworld</span>
             </div>
             <div class="legend-item">
                 <div style="width:0; height:0; border-style:solid; border-width:0 15px 15px 0; border-color:transparent #ce9178 transparent transparent;"></div>
-                <span>Closest portal in the Overworld</span>
+                <span>Closest portal from Nether</span>
             </div>
             <div class="legend-item">
                 <div class="legend-box outline-yellow" style="background:#2a2a2a;"></div>
-                <span>One way portal</span>
+                <span>One-direction nearest match</span>
             </div>
             <div class="legend-item">
                 <div class="legend-box outline-green" style="background:#2a2a2a;"></div>
-                <span>Bidirectional portal</span>
+                <span>Mutual nearest match</span>
             </div>
         </div>
 

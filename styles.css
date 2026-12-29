@@ -436,6 +436,23 @@ button.action-btn:hover {
     margin-bottom: 16px;
 }
 
+.edition-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.edition-control select {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-strong);
+    color: var(--text);
+}
+
 .legend {
     display: flex;
     gap: 16px;

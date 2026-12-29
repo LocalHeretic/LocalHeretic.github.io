@@ -1,5 +1,6 @@
 let portalCounter = 0;
 const STORAGE_KEY = "mc_portal_matrix_data";
+const EDITION_STORAGE_KEY = "mc_portal_matrix_edition";
 
 const defaultSamples = [
     { name: "Spawn", dimension: "overworld", x: 0, y: 64, z: 0 },
@@ -53,6 +54,48 @@ function toggleRegistryPanel() {
 function handleDataChange() {
     saveDataToStorage();
     generateMatrix();
+}
+
+function handleEditionChange() {
+    const edition = document.getElementById('edition-select').value;
+    localStorage.setItem(EDITION_STORAGE_KEY, edition);
+    generateMatrix();
+}
+
+function getPortalLink(owPortal, netherPortal, edition) {
+    const owToNetherX = Math.floor(owPortal.x / 8);
+    const owToNetherZ = Math.floor(owPortal.z / 8);
+    const owToNetherDx = owToNetherX - netherPortal.x;
+    const owToNetherDy = owPortal.y - netherPortal.y;
+    const owToNetherDz = owToNetherZ - netherPortal.z;
+    const owToNetherRange = edition === 'bedrock' ? 128 : 16;
+
+    const netherToOwX = netherPortal.x * 8;
+    const netherToOwZ = netherPortal.z * 8;
+    const netherToOwDx = owPortal.x - netherToOwX;
+    const netherToOwDy = owPortal.y - netherPortal.y;
+    const netherToOwDz = owPortal.z - netherToOwZ;
+
+    return {
+        owToNether: {
+            distance: Math.sqrt(
+                owToNetherDx * owToNetherDx +
+                owToNetherDy * owToNetherDy +
+                owToNetherDz * owToNetherDz
+            ),
+            inRange: Math.abs(owToNetherDx) <= owToNetherRange &&
+                Math.abs(owToNetherDz) <= owToNetherRange
+        },
+        netherToOw: {
+            distance: Math.sqrt(
+                netherToOwDx * netherToOwDx +
+                netherToOwDy * netherToOwDy +
+                netherToOwDz * netherToOwDz
+            ),
+            inRange: Math.abs(netherToOwDx) <= 128 &&
+                Math.abs(netherToOwDz) <= 128
+        }
+    };
 }
 
 function getRegistryArray() {
@@ -215,6 +258,7 @@ function updateCardTheme(selectEl, id) {
 
 function generateMatrix() {
     const container = document.getElementById('matrix-container');
+    const edition = document.getElementById('edition-select').value;
     const items = document.getElementsByClassName('portal-item');
     let overworldPortals = [];
     let netherPortals = [];
@@ -238,57 +282,36 @@ function generateMatrix() {
                     </div>`;
         return;
     }
-    let netEnterDist = [];
-    let owEnterDist = [];
-    let tooFarNetEnter = [];
-    let tooFarOWEnter = [];
+    const portalLinks = [];
     let rowMinimaIndices = new Array(overworldPortals.length).fill(null);
     let colMinimaIndices = new Array(netherPortals.length).fill(null);
     for (let r = 0; r < overworldPortals.length; r++) {
-        netEnterDist[r] = [];
-        owEnterDist[r] = [];
-        tooFarNetEnter[r] = [];
-        tooFarOWEnter[r] = [];
+        portalLinks[r] = [];
         for (let c = 0; c < netherPortals.length; c++) {
-            const op = overworldPortals[r];
-            const np = netherPortals[c];
-            const dx_net2ow = op.x - (np.x * 8);
-            const dz_net2ow = op.z - (np.z * 8);
-            const dy_net2ow = op.y - np.y;
-            const dist2d_net2ow = Math.sqrt(dx_net2ow * dx_net2ow + dz_net2ow * dz_net2ow);
-            const total3d_net2ow = Math.sqrt(dx_net2ow * dx_net2ow + dy_net2ow * dy_net2ow + dz_net2ow * dz_net2ow);
-            const opNetX = Math.floor(op.x / 8);
-            const opNetZ = Math.floor(op.z / 8);
-            const dx_ow2net = opNetX - np.x;
-            const dz_ow2net = opNetZ - np.z;
-            const dy_ow2net = op.y - np.y;
-            const dist2d_ow2net = Math.sqrt(dx_ow2net * dx_ow2net + dz_ow2net * dz_ow2net);
-            const total3d_ow2net = Math.sqrt(dx_ow2net * dx_ow2net + dy_ow2net * dy_ow2net + dz_ow2net * dz_ow2net);
-            netEnterDist[r][c] = total3d_net2ow;
-            owEnterDist[r][c] = total3d_ow2net;
-            tooFarNetEnter[r][c] = dist2d_net2ow > 128;
-            tooFarOWEnter[r][c] = dist2d_ow2net > 128;
+            portalLinks[r][c] = getPortalLink(
+                overworldPortals[r],
+                netherPortals[c],
+                edition
+            );
         }
     }
     for (let r = 0; r < overworldPortals.length; r++) {
         let minVal = Infinity;
         for (let c = 0; c < netherPortals.length; c++) {
-            if (!tooFarOWEnter[r][c] && !tooFarNetEnter[r][c]) {
-                if (owEnterDist[r][c] < minVal) {
-                    minVal = owEnterDist[r][c];
-                    rowMinimaIndices[r] = c;
-                }
+            const link = portalLinks[r][c].owToNether;
+            if (link.inRange && link.distance < minVal) {
+                minVal = link.distance;
+                rowMinimaIndices[r] = c;
             }
         }
     }
     for (let c = 0; c < netherPortals.length; c++) {
         let minVal = Infinity;
         for (let r = 0; r < overworldPortals.length; r++) {
-            if (!tooFarNetEnter[r][c] && !tooFarOWEnter[r][c]) {
-                if (netEnterDist[r][c] < minVal) {
-                    minVal = netEnterDist[r][c];
-                    colMinimaIndices[c] = r;
-                }
+            const link = portalLinks[r][c].netherToOw;
+            if (link.inRange && link.distance < minVal) {
+                minVal = link.distance;
+                colMinimaIndices[c] = r;
             }
         }
     }
@@ -304,55 +327,53 @@ function generateMatrix() {
         const rowCollapsed = collapsedRows.includes(r);
         tableHTML += `<tr><th class="${rowCollapsed ? 'collapsed-cell' : ''}"><button class="toggle-collapse-btn ${rowCollapsed ? 'collapsed' : ''}" onclick="toggleRow(${r})" title="${rowCollapsed ? 'Expand' : 'Collapse'} row">${getCollapseIcon(rowCollapsed)}</button>${op.name}<span class="portal-subtext">(${op.x}, ${op.y}, ${op.z})</span></th>`;
         for (let c = 0; c < netherPortals.length; c++) {
-            const netDist = netEnterDist[r][c].toFixed(1);
-            const owDist = owEnterDist[r][c].toFixed(1);
+            const link = portalLinks[r][c];
+            const netherToOw = link.netherToOw;
+            const owToNether = link.owToNether;
+            const netDist = netherToOw.distance.toFixed(1);
+            const owDist = owToNether.distance.toFixed(1);
             const cellCollapsed = rowCollapsed || collapsedCols.includes(c);
-            const tooFarNet = tooFarNetEnter[r][c];
-            const tooFarOW = tooFarOWEnter[r][c];
             let cellClasses = [];
             let innerDecorations = '';
             let extraClasses = '';
             const isRowMin = (rowMinimaIndices[r] === c);
             const isColMin = (colMinimaIndices[c] === r);
-            if (!tooFarNet && !tooFarOW) {
-                if (isRowMin && isColMin) {
-                    extraClasses = 'outline-green';
-                    innerDecorations += '<div class="tri-row-min"></div><div class="tri-col-min"></div>';
-                } else if (isRowMin || isColMin) {
-                    extraClasses = 'outline-yellow';
-                    if (isRowMin) innerDecorations += '<div class="tri-row-min"></div>';
-                    if (isColMin) innerDecorations += '<div class="tri-col-min"></div>';
-                }
-            } else {
-                if (isRowMin || isColMin) extraClasses = 'outline-yellow';
+            const isMutualMin = isRowMin && isColMin;
+            if (isMutualMin) {
+                extraClasses = 'outline-green';
+            } else if (isRowMin || isColMin) {
+                extraClasses = 'outline-yellow';
             }
+            if (isRowMin) innerDecorations += '<div class="tri-row-min"></div>';
+            if (isColMin) innerDecorations += '<div class="tri-col-min"></div>';
             if (extraClasses) cellClasses.push(extraClasses);
             if (cellCollapsed) cellClasses.push('collapsed-cell');
             let netSpan = '';
             let owSpan = '';
             if (!cellCollapsed) {
-                const cellTooFar = tooFarNet || tooFarOW;
                 let netClass = 'num';
                 let owClass = 'num';
-                if (cellTooFar) {
+                if (!netherToOw.inRange) {
                     netClass += ' number-muted';
-                    owClass += ' number-muted';
                 } else {
-                    if (isRowMin && isColMin) {
-                        netClass += ' number-highlight-green';
-                        owClass += ' number-highlight-green';
-                    } else {
-                        if (isColMin) netClass += ' number-highlight-yellow';
-                        if (isRowMin) owClass += ' number-highlight-yellow';
+                    if (isColMin) {
+                        netClass += isMutualMin ? ' number-highlight-green' : ' number-highlight-yellow';
                     }
                 }
-                netSpan = `<div><span class="${netClass}">${netDist}</span> <span style="font-size:0.75rem;color:#888;margin-left:6px;">(net→ow)</span></div>`;
-                owSpan = `<div style="margin-top:4px;"><span class="${owClass}">${owDist}</span> <span style="font-size:0.75rem;color:#888;margin-left:6px;">(ow→net)</span></div>`;
+                if (!owToNether.inRange) {
+                    owClass += ' number-muted';
+                } else if (isRowMin) {
+                    owClass += isMutualMin ? ' number-highlight-green' : ' number-highlight-yellow';
+                }
+                netSpan = `<div><span class="${netClass}">${netDist}</span> <span style="font-size:0.75rem;color:#888;margin-left:6px;">(net→ow, OW blocks)</span></div>`;
+                owSpan = `<div style="margin-top:4px;"><span class="${owClass}">${owDist}</span> <span style="font-size:0.75rem;color:#888;margin-left:6px;">(ow→net, Nether blocks)</span></div>`;
             }
-            const isTooAny = (tooFarNet || tooFarOW);
             let tooFarCaption = '';
-            if (isTooAny && !cellCollapsed) {
-                tooFarCaption = `<div class="number-muted" style="margin-top:4px;">too far away</div>`;
+            if (!cellCollapsed && (!netherToOw.inRange || !owToNether.inRange)) {
+                const unavailableDirections = [];
+                if (!netherToOw.inRange) unavailableDirections.push('Nether→Overworld out of range');
+                if (!owToNether.inRange) unavailableDirections.push('Overworld→Nether out of range');
+                tooFarCaption = `<div class="number-muted too-far-caption" style="margin-top:4px;">${unavailableDirections.join('<br>')}</div>`;
             }
             tableHTML += `<td class="${cellClasses.join(' ')}" style="vertical-align: middle;">${netSpan}${innerDecorations}${owSpan}${tooFarCaption}</td>`;
         }
@@ -363,6 +384,10 @@ function generateMatrix() {
 }
 
 window.onload = function() {
+    const savedEdition = localStorage.getItem(EDITION_STORAGE_KEY);
+    if (savedEdition === 'java' || savedEdition === 'bedrock') {
+        document.getElementById('edition-select').value = savedEdition;
+    }
     const savedPortals = loadDataFromStorage();
     savedPortals.forEach(portal => addPortalRow(portal));
     generateMatrix();
