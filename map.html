@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Map</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="advanced-body map-page">
+    <main class="map-page-shell">
+        <section class="map-page-panel">
+            <header class="panel-header map-page-header">
+                <div>
+                    <h1>Portal Map</h1>
+                    <p>Click a portal to highlight its nearest in-range match in the other dimension.</p>
+                </div>
+                <a href="calculator.html" class="secondary-link">← Back to Calculator</a>
+            </header>
+
+            <div class="map-content">
+                <div class="map-toolbar">
+                    <span id="map-edition"></span>
+                    <div class="map-zoom-controls">
+                        <button type="button" class="map-control-btn" id="zoom-out" aria-label="Zoom out">−</button>
+                        <span id="zoom-level">100%</span>
+                        <button type="button" class="map-control-btn" id="zoom-in" aria-label="Zoom in">+</button>
+                        <button type="button" class="map-control-btn map-fit-btn" id="fit-maps">Fit maps</button>
+                    </div>
+                </div>
+
+                <p id="map-status" class="map-status" role="status">Select a portal to see its calculated link.</p>
+
+                <div class="portal-maps">
+                    <section class="portal-map-card">
+                        <h2>Nether</h2>
+                        <canvas id="nether-map" tabindex="0" aria-label="Pannable Nether portal map"></canvas>
+                    </section>
+                    <section class="portal-map-card">
+                        <h2>Overworld</h2>
+                        <canvas id="overworld-map" tabindex="0" aria-label="Pannable Overworld portal map"></canvas>
+                    </section>
+                </div>
+                <p class="map-help">X is horizontal and Z is vertical; each map uses its dimension's coordinates. Drag to pan either map, and use the mouse wheel or +/− controls to zoom both together.</p>
+            </div>
+        </section>
+    </main>
+    <script src="portal-linking.js"></script>
+    <script src="map.js"></script>
+</body>
+</html>
