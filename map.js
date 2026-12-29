@@ -1,6 +1,8 @@
 const mapState = {
     edition: 'java',
     zoom: 1,
+    panX: 0,
+    panY: 0,
     portals: {
         nether: [],
         overworld: []
@@ -69,8 +71,6 @@ function fitMap(dimension) {
         0.00001,
         Math.min((width - 72) / spanX, (height - 72) / spanZ)
     );
-    camera.panX = 0;
-    camera.panY = 0;
     mapState.cameras[dimension] = camera;
 }
 
@@ -84,8 +84,8 @@ function mapToScreen(dimension, x, z) {
     const camera = mapState.cameras[dimension];
     const scale = getMapScale(dimension);
     return {
-        x: width / 2 + (x - camera.centerX) * scale + camera.panX,
-        y: height / 2 + (z - camera.centerZ) * scale + camera.panY
+        x: width / 2 + (x - camera.centerX) * scale + mapState.panX,
+        y: height / 2 + (z - camera.centerZ) * scale + mapState.panY
     };
 }
 
@@ -135,8 +135,8 @@ function mapToWorld(dimension, screenX, screenY) {
     const camera = mapState.cameras[dimension];
     const scale = getMapScale(dimension);
     return {
-        x: camera.centerX + (screenX - width / 2 - camera.panX) / scale,
-        z: camera.centerZ + (screenY - height / 2 - camera.panY) / scale
+        x: camera.centerX + (screenX - width / 2 - mapState.panX) / scale,
+        z: camera.centerZ + (screenY - height / 2 - mapState.panY) / scale
     };
 }
 
@@ -274,6 +274,8 @@ function refreshMapData() {
     };
     mapState.selected = null;
     mapState.linked = null;
+    mapState.panX = 0;
+    mapState.panY = 0;
     document.getElementById('map-edition').textContent =
         `Link calculations: ${mapState.edition === 'java' ? 'Java' : 'Bedrock'} Edition`;
     document.getElementById('map-status').textContent = 'Select a portal to see its calculated link.';
@@ -287,9 +289,8 @@ function zoomMaps(factor, anchorDimension = null, anchorX = null, anchorY = null
     if (anchorDimension !== null) {
         const canvas = getMapCanvas(anchorDimension);
         const { width, height } = getMapViewSize(canvas);
-        const camera = mapState.cameras[anchorDimension];
-        camera.panX += (anchorX - width / 2 - camera.panX) * (1 - ratio);
-        camera.panY += (anchorY - height / 2 - camera.panY) * (1 - ratio);
+        mapState.panX += (anchorX - width / 2 - mapState.panX) * (1 - ratio);
+        mapState.panY += (anchorY - height / 2 - mapState.panY) * (1 - ratio);
     }
     mapState.zoom = newZoom;
     drawMaps();
@@ -304,8 +305,8 @@ function handleMapPointerDown(event, dimension) {
         startX: event.clientX,
         startY: event.clientY,
         moved: false,
-        initialPanX: mapState.cameras[dimension].panX,
-        initialPanY: mapState.cameras[dimension].panY
+        initialPanX: mapState.panX,
+        initialPanY: mapState.panY
     };
 }
 
@@ -317,8 +318,8 @@ function handleMapPointerMove(event, dimension) {
     const dy = event.clientY - drag.startY;
     if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
     if (drag.moved) {
-        mapState.cameras[dimension].panX = drag.initialPanX + dx;
-        mapState.cameras[dimension].panY = drag.initialPanY + dy;
+        mapState.panX = drag.initialPanX + dx;
+        mapState.panY = drag.initialPanY + dy;
         drawMaps();
     }
 }
@@ -362,10 +363,14 @@ window.onload = function() {
     document.getElementById('zoom-out').addEventListener('click', () => zoomMaps(0.8));
     document.getElementById('fit-maps').addEventListener('click', () => {
         mapState.zoom = 1;
+        mapState.panX = 0;
+        mapState.panY = 0;
         ['nether', 'overworld'].forEach(fitMap);
         drawMaps();
     });
     window.addEventListener('resize', () => {
+        mapState.panX = 0;
+        mapState.panY = 0;
         ['nether', 'overworld'].forEach(fitMap);
         drawMaps();
     });
